@@ -1,0 +1,150 @@
+CREATE DATABASE aula_trigger;
+USE aula_trigger;
+
+CREATE TABLE usuarios (
+    id  INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR (100) NOT NULL,
+    email VARCHAR (100) UNIQUE NOT NULL,
+    senha VARCHAR (255) NOT NULL,
+    tipo_usuario VARCHAR (30) DEFAULT 'CLIENTE'
+);
+ALTER TABLE usuarios ADD COLUMN telefone VARCHAR (20) NOT NULL;
+
+
+
+CREATE TABLE produtos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR (100) NOT NULL,
+    qt_estoque INT NOT NULL DEFAULT 0
+);
+
+
+CREATE TABLE pedidos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    qt_vendida INT NOT NULL,
+    data_venda DATETIME DEFAULT CURRENT_TIMESTAMP,
+    produto_id INT,
+    FOREIGN KEY  (produto_id) REFERENCES  produtos(id)
+    );
+   ALTER TABLE  pedidos ADD COLUMN  usuario_id INT;
+   ALTER TABLE pedidos ADD FOREIGN KEY (usuario_id) REFERENCES usuarios(id);
+   ALTER TABLE pedidos ADD COLUMN valor_total DECIMAL (10,2);
+    SELECT * FROM pedidos ;
+
+
+    CREATE TABLE vendedores (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        nome VARCHAR(100) NOT NULL,
+        unidade_trabalho VARCHAR(50)
+    );
+    CREATE TABLE vendas_executadas (
+        id INT AUTO_INCREMENT PRIMARY KEY, 
+        pedido_id INT,
+        vendedor_id INT,
+        produto_id INT,
+        data_hora DATETIME DEFAULT CURRENT_TIMESTAMP,
+        valor_total DECIMAL (10,2),
+        FOREIGN KEY (pedido_id) REFERENCES pedidos(id),
+        FOREIGN KEY (vendedor_id) REFERENCES vendedores(id),
+        FOREIGN KEY (produto_id) REFERENCES produtos(id)
+    );
+    INSERT INTO vendedores (nome,unidade_trabalho) VALUES('Rodrigo Neves','Jardim Paulista'),
+    ('Lara Neves','Jardim Europa'),
+    ('João','Broklin');
+
+    INSERT INTO produtos (nome,qt_estoque) VALUES ('Carro', 3),('Moto', 3),('Jet ski',3);
+
+    DEMILITER $$
+    CREATE TRIGGER  tg_baixa_estoque
+    AFTER INSERT ON pedidos
+    FOR EACH ROW
+    BEGIN
+    UPDATE produtos
+    SET qt_estoque = qt_estoque -  NEW.qt_vendida 
+    WHERE id = NEW.produto_id;
+    END; $$
+    DELIMITER;
+   INSERT INTO pedidos (qt_vendida,produto_id) VALUES (1,2);
+   INSERT INTO pedidos (qt_vendida, produto_id) VALUES (1,3);
+
+
+
+
+
+    SELECT * FROM produtos;
+    SELECT * FROM vendedores;
+    SELECT * FROM pedidos;
+    SELECT * FROM vendas_executadas;
+    SELECT * FROM vendedores;
+    DELETE FROM vendedores  WHERE id IN (4,5,6);
+
+    ALTER TABLE produtos ADD COLUMN vendedor_responsavel_id INT;
+    ALTER TABLE produtos ADD FOREIGN KEY (vendedor_responsavel_id) REFERENCES vendedores(id);
+    
+    UPDATE produtos SET vendedor_responsavel_id = 1
+    WHERE nome = 'Moto';
+    UPDATE produtos SET  vendedor_responsavel_id = 2 
+    WHERE nome = 'Jet ski';
+    UPDATE  produtos SET  vendedor_responsavel_id = 3
+    WHERE nome = 'Carro';
+
+    SELECT p.nome AS Produto, v.nome AS Responsavel  
+    FROM produtos p
+    JOIN vendedores v ON p.vendedor_responsavel_id = v.id;
+
+SELECT * FROM usuarios;
+INSERT INTO usuarios (nome, email, senha, telefone, tipo_usuario) 
+VALUES ('Rodrigo Silva', 'rodrigo@email.com', '123456', '11999998888', 'CLIENTE');
+
+SELECT * FROM usuarios;
+UPDATE usuarios 
+SET nome = 'Rodrigo Silva', 
+    email = 'rodrigorns33@gmail.com', 
+    telefone = '11953820127', 
+    senha = '1234'
+WHERE id = 1;
+
+ALTER TABLE vendedores ADD COlUMN email VARCHAR (255);
+UPDATE vendedores 
+SET email = 'rodrigorns33@gmail.com' 
+WHERE id = 1;
+
+SELECT * FROM vendedores;
+SELECT id, nome, qt_estoque FROM produtos;
+SELECT * FROM produtos;
+
+UPDATE produtos SET preco = 50.00, qt_estoque = 10 WHERE id = 1;
+UPDATE produtos SET preco = 100.00, qt_estoque = 5 WHERE id = 2;
+UPDATE produtos SET preco = 200.00, qt_estoque = 5 WHERE id = 3;
+
+ALTER TABLE produtos CHANGE `qt_est  oque` qt_estoque INT;
+DESCRIBE produtos;
+ALTER TABLE produtos DROP COLUMN `qt_est  oque`;
+-- 1. Corrige o nome da coluna de estoque (removendo espaços se houver)
+ALTER TABLE produtos CHANGE `qt_est  oque` qt_estoque INT;
+
+-- 2. Preenche os dados necessários para o cálculo da venda
+UPDATE produtos SET preco = 50.00, qt_estoque = 10 WHERE id = 1;
+UPDATE produtos SET preco = 100.00, qt_estoque = 5 WHERE id = 2;
+
+SELECT id FROM produtos WHERE id = 1;
+DROP TABLE pedidos;
+DROP TABLE produtos;
+-- Primeiro, limpe os pedidos
+DELETE FROM pedidos;
+
+-- Depois, se precisar, limpe os produtos
+DELETE FROM produtos;
+INSERT INTO produtos (id, nome, preco, qt_estoque, vendedor_responsavel_id) 
+VALUES (1, 'Produto Teste', 50.00, 10, 1);
+SELECT * FROM produtos;
+
+-- Garante que o produto ID 1 existe e está vinculado ao vendedor ID 1
+INSERT INTO produtos (id, nome, preco, qt_estoque, vendedor_responsavel_id) 
+VALUES (1, 'Notebook Gamer', 4500.00, 1, 1);
+UPDATE produtos 
+SET nome = 'Notebook Gamer', 
+    preco = 4500.00, 
+    qt_estoque = 1 
+WHERE id = 1;
+SELECT * FROM produtos;
